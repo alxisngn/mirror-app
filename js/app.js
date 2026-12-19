@@ -1,3 +1,6 @@
+import { openDB } from "./db.js";
+import { selfTestDates } from "./dateutil.js";
+
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
 const historyBtn = document.getElementById("history-btn");
@@ -30,6 +33,32 @@ async function registerServiceWorker() {
     console.error("Service Worker registration failed:", err);
     showToast("Không thể đăng ký chế độ offline.");
   }
+}
+
+async function requestPersistentStorage() {
+  if (!navigator.storage || typeof navigator.storage.persist !== "function") {
+    console.log("Persistent storage API not supported.");
+    return;
+  }
+  try {
+    const granted = await navigator.storage.persist();
+    console.log("Persistent storage granted:", granted);
+  } catch (err) {
+    console.error("Persistent storage request failed:", err);
+  }
+}
+
+async function initDataLayer() {
+  try {
+    await openDB();
+    console.log("IndexedDB mirror-db opened.");
+  } catch (err) {
+    console.error("Failed to open IndexedDB:", err);
+    showToast("Không thể mở cơ sở dữ liệu cục bộ.");
+  }
+
+  await requestPersistentStorage();
+  selfTestDates();
 }
 
 function getCurrentRoute() {
@@ -89,6 +118,7 @@ function init() {
 
   renderRoute();
   registerServiceWorker();
+  initDataLayer();
 }
 
 init();
