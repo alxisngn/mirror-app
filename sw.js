@@ -1,21 +1,20 @@
-// IMPORTANT: Bump CACHE_NAME (e.g. "mirror-v2", "mirror-v3") every time you
-// change any file listed in PRECACHE_URLS. Otherwise, the browser and iPhone
-// Home Screen app will keep serving the old cached version.
-const CACHE_NAME = "mirror-v1";
+// Bump CACHE_NAME every time any precached file is added or modified
+// so browsers and iOS Home Screen PWA fetch the latest version.
+const CACHE_NAME = "mirror-v3";
 
-// Only include files that exist right now. If any URL returns 404,
-// cache.addAll() fails and the Service Worker will not install.
-// Future phases will add: ./content.json, ./js/db.js, ./js/dateutil.js,
-// ./js/i18n.js, ./js/chat.js, ./js/history.js, ./js/backup.js, ./js/lock.js.
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./content.json",
   "./css/style.css",
   "./js/app.js",
+  "./js/dateutil.js",
+  "./js/db.js",
+  "./js/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -24,6 +23,10 @@ self.addEventListener("install", (event) => {
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS))
       .then(() => self.skipWaiting())
+      .catch((err) => {
+        console.error("[sw] Precache failed:", err);
+        throw err;
+      })
   );
 });
 
@@ -39,6 +42,9 @@ self.addEventListener("activate", (event) => {
         )
       )
       .then(() => self.clients.claim())
+      .catch((err) => {
+        console.error("[sw] Activate cleanup failed:", err);
+      })
   );
 });
 
@@ -57,13 +63,20 @@ self.addEventListener("fetch", (event) => {
       if (cachedResponse) {
         return cachedResponse;
       }
-      return fetch(event.request);
+
+      return fetch(event.request).catch((err) => {
+        if (event.request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+        console.error("[sw] Fetch failed offline:", event.request.url, err);
+        throw err;
+      });
     })
   );
 });
 
-// TODO (Phase 15): Implement 'push' event to show daily reminder notifications.
-// self.addEventListener("push", (event) => {});
+// Phase 15: handle incoming Web Push notifications here
+// self.addEventListener("push", (event) => { ... });
 
-// TODO (Phase 15): Implement 'notificationclick' event to focus or open the app.
-// self.addEventListener("notificationclick", (event) => {});
+// Phase 15: focus or open the app when the user taps a notification
+// self.addEventListener("notificationclick", (event) => { ... });

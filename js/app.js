@@ -1,8 +1,10 @@
 import { openDB } from "./db.js";
 import { selfTestDates } from "./dateutil.js";
+import { loadContent, getLang, setLang, t } from "./i18n.js";
 
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
+const appTitleEl = document.getElementById("app-title");
 const historyBtn = document.getElementById("history-btn");
 const langToggleBtn = document.getElementById("lang-toggle");
 
@@ -31,7 +33,7 @@ async function registerServiceWorker() {
     console.log("Service Worker registered:", registration.scope);
   } catch (err) {
     console.error("Service Worker registration failed:", err);
-    showToast("Không thể đăng ký chế độ offline.");
+    showToast(t("ui.toast.offlineFailed"));
   }
 }
 
@@ -54,7 +56,7 @@ async function initDataLayer() {
     console.log("IndexedDB mirror-db opened.");
   } catch (err) {
     console.error("Failed to open IndexedDB:", err);
-    showToast("Không thể mở cơ sở dữ liệu cục bộ.");
+    showToast(t("ui.toast.dbOpenFailed"));
   }
 
   await requestPersistentStorage();
@@ -87,23 +89,52 @@ function renderPlaceholder(titleText, bodyText) {
   viewEl.appendChild(card);
 }
 
+function renderChrome() {
+  const lang = getLang();
+  const isHistory = getCurrentRoute() === "#/history";
+
+  if (appTitleEl) {
+    appTitleEl.textContent = t("ui.nav.appTitle");
+  }
+
+  langToggleBtn.textContent = lang.toUpperCase();
+  langToggleBtn.setAttribute("aria-label", t("ui.nav.langToggleAria"));
+
+  historyBtn.textContent = isHistory ? t("ui.nav.backToChat") : t("ui.nav.history");
+  historyBtn.setAttribute("aria-label", historyBtn.textContent);
+  historyBtn.classList.toggle("is-active", isHistory);
+  historyBtn.setAttribute("aria-current", isHistory ? "page" : "false");
+}
+
 function renderRoute() {
   const route = getCurrentRoute();
   const isHistory = route === "#/history";
 
-  historyBtn.classList.toggle("is-active", isHistory);
-  historyBtn.setAttribute("aria-current", isHistory ? "page" : "false");
+  renderChrome();
 
   if (isHistory) {
-    renderPlaceholder("History", "History view placeholder (Phase 8).");
+    renderPlaceholder(
+      t("ui.history.placeholderTitle"),
+      t("ui.history.placeholderBody")
+    );
   } else {
-    renderPlaceholder("Chat", "Chat view placeholder (Phase 4).");
+    renderPlaceholder(
+      t("ui.chat.placeholderTitle"),
+      t("ui.chat.placeholderBody")
+    );
   }
 }
 
-function init() {
+async function init() {
   if (!window.location.hash) {
     window.location.replace("#/");
+  }
+
+  try {
+    await loadContent();
+  } catch (err) {
+    console.error("Failed to load content.json:", err);
+    showToast("Không thể tải nội dung ứng dụng.");
   }
 
   historyBtn.addEventListener("click", () => {
@@ -111,7 +142,10 @@ function init() {
   });
 
   langToggleBtn.addEventListener("click", () => {
-    showToast("Đổi ngôn ngữ VI/EN sẽ làm ở Phase 3.");
+    const nextLang = getLang() === "vi" ? "en" : "vi";
+    setLang(nextLang);
+    renderRoute();
+    showToast(t("ui.toast.langSwitched"));
   });
 
   window.addEventListener("hashchange", renderRoute);

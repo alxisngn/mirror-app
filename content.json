@@ -1,0 +1,325 @@
+{
+  "emotionTypes": {
+    "anxious": "negative",
+    "drained": "negative",
+    "frustrated": "negative",
+    "overwhelmed": "negative",
+    "sad": "negative",
+    "lonely": "negative",
+    "numb": "negative",
+    "confused": "negative",
+    "calm": "positive",
+    "grateful": "positive",
+    "proud": "positive",
+    "excited": "positive",
+    "content": "positive"
+  },
+  "vi": {
+    "ui": {
+      "nav": {
+        "appTitle": "Mirror",
+        "history": "Lịch sử",
+        "backToChat": "Viết nhật ký",
+        "settings": "Cài đặt",
+        "langToggleAria": "Đổi ngôn ngữ giữa Tiếng Việt và Tiếng Anh"
+      },
+      "chat": {
+        "placeholderTitle": "Trò chuyện",
+        "placeholderBody": "Giao diện chat sẽ được xây ở Phase 4.",
+        "inputPlaceholder": "Viết điều bạn đang nghĩ...",
+        "send": "Gửi",
+        "continue": "Tiếp tục →",
+        "hintButton": "💡 Bí ý?",
+        "anotherQuestion": "Câu hỏi khác ↻",
+        "skipLayer3": "Bỏ qua Layer 3 & chốt",
+        "skipLayer3Short": "Mệt quá, chốt luôn ở đây",
+        "finishSession": "Chốt phiên",
+        "saveDraft": "Lưu nháp – để mai nghĩ tiếp",
+        "writeMore": "Viết thêm (xả)",
+        "freeDivider": "— xả thêm —",
+        "draftBanner": "Hôm qua bạn còn dang dở phần câu hỏi. Viết nốt nhé?",
+        "draftBannerAction": "Viết tiếp",
+        "draftBannerDismiss": "Để sau",
+        "closedTitle": "Hôm nay vậy là đủ rồi.",
+        "closedDraftTitle": "Đã lưu nháp. Mai nghĩ tiếp cũng không sao."
+      },
+      "history": {
+        "placeholderTitle": "Lịch sử",
+        "placeholderBody": "Danh sách các phiên cũ sẽ được xây ở Phase 8.",
+        "modeChat": "Hội thoại",
+        "modeSummary": "Tóm tắt 3 dòng",
+        "filterDraftsOnly": "Chỉ bản nháp",
+        "searchPlaceholder": "Tìm từ khóa...",
+        "empty": "Chưa có phiên nào khớp với bộ lọc.",
+        "loadMore": "Xem thêm",
+        "openDay": "Mở ngày này",
+        "statusDraft": "Bản nháp",
+        "statusCompleted": "Hoàn thành",
+        "summaryFact": "Sự việc",
+        "summaryEmotion": "Cảm xúc",
+        "summaryQuestion": "Câu hỏi"
+      },
+      "settings": {
+        "title": "Cài đặt",
+        "language": "Ngôn ngữ",
+        "backupSection": "Sao lưu & Khôi phục",
+        "exportData": "Xuất dữ liệu (.json)",
+        "importData": "Nhập dữ liệu",
+        "lastBackup": "Lần sao lưu gần nhất",
+        "lastBackupNever": "Chưa sao lưu lần nào",
+        "dangerZone": "Vùng nguy hiểm",
+        "deleteAll": "Xóa toàn bộ dữ liệu",
+        "deleteConfirmPrompt": "Nhập chữ XOA để xác nhận xóa toàn bộ nhật ký:",
+        "deleteConfirmWord": "XOA",
+        "lockSection": "Khóa ứng dụng",
+        "enablePin": "Bật khóa PIN",
+        "changePin": "Đổi mã PIN",
+        "disablePin": "Tắt khóa PIN",
+        "forgotPinNote": "Quên PIN: cần xóa dữ liệu trình duyệt hoặc khôi phục từ file backup.",
+        "reminderSection": "Nhắc nhở buổi tối",
+        "enableReminder": "Bật nhắc nhở 22:00",
+        "testPush": "Gửi thử thông báo",
+        "installHint": "Bấm Chia sẻ → Thêm vào Màn hình chính để bật thông báo."
+      },
+      "backup": {
+        "importPreview": "Tìm thấy {count} phiên, từ {from} đến {to}. Gộp vào dữ liệu hiện tại?",
+        "importConfirm": "Gộp dữ liệu",
+        "importCancel": "Hủy",
+        "reminderBanner": "Đã hơn 14 ngày bạn chưa sao lưu nhật ký.",
+        "reminderAction": "Sao lưu ngay",
+        "reminderDismiss": "Nhắc lại sau"
+      },
+      "lock": {
+        "title": "Mirror đang khóa",
+        "enterPin": "Nhập mã PIN 4 số",
+        "confirmPin": "Nhập lại mã PIN để xác nhận",
+        "mismatch": "Hai lần nhập không khớp. Thử lại nhé.",
+        "wrongPin": "Sai mã PIN.",
+        "lockedOut": "Nhập sai quá 5 lần. Chờ {seconds} giây nhé.",
+        "forgotPin": "Quên PIN?",
+        "forgotPinExplain": "Không thể khôi phục PIN. Bạn chỉ có thể xóa toàn bộ dữ liệu hiện tại rồi nhập lại từ file backup."
+      },
+      "toast": {
+        "offlineFailed": "Không thể đăng ký chế độ offline.",
+        "dbOpenFailed": "Không thể mở cơ sở dữ liệu cục bộ.",
+        "contentLoadFailed": "Không thể tải nội dung ứng dụng.",
+        "savedDraft": "Đã lưu bản nháp.",
+        "sessionCompleted": "Đã chốt phiên hôm nay.",
+        "exported": "Đã xuất file sao lưu.",
+        "imported": "Đã nhập dữ liệu thành công.",
+        "importInvalid": "File không hợp lệ hoặc bị hỏng.",
+        "deletedAll": "Đã xóa toàn bộ dữ liệu.",
+        "copied": "Đã sao chép vào bộ nhớ tạm.",
+        "langSwitched": "Đã chuyển sang Tiếng Việt."
+      }
+    },
+    "layer1_openers": [
+      "Hôm nay có chuyện gì ấn tượng nhất?",
+      "Nếu tóm gọn hôm nay trong một cảnh phim, đó là cảnh nào?",
+      "Hôm nay điều gì chiếm nhiều tâm trí bạn nhất?",
+      "Khoảnh khắc nào trong hôm nay bạn muốn ghi lại trước khi quên?",
+      "Hôm nay có chuyện gì diễn ra khác với dự tính của bạn không?",
+      "Điều gì làm hôm nay của bạn trở nên đáng nhớ, dù vui hay mệt?",
+      "Trước khi khép lại hôm nay, có chuyện gì bạn muốn đặt xuống đây không?"
+    ],
+    "layer1_hints": [
+      "Hôm nay có khoảnh khắc nhỏ nào làm bạn khựng lại dù chỉ 1 giây không?",
+      "Lúc nào trong ngày năng lượng của bạn tụt xuống hoặc tăng lên rõ nhất?",
+      "Có câu nói hay hành động nào của ai đó hôm nay vẫn còn lởn vởn trong đầu bạn không?",
+      "Hôm nay có việc gì bạn làm tốt hơn hôm qua, dù rất nhỏ không?",
+      "Có việc gì hôm nay bạn đã cố gắng tránh né hoặc trì hoãn không?",
+      "Nếu phải kể lại hôm nay cho một người bạn nghe trong 2 câu, bạn sẽ kể chuyện gì trước?"
+    ],
+    "layer2_prompt": "Lúc đó bạn cảm thấy thế nào?",
+    "emotions": {
+      "anxious": "Lo âu",
+      "drained": "Cạn năng lượng",
+      "frustrated": "Bực bội",
+      "overwhelmed": "Quá tải",
+      "sad": "Buồn",
+      "lonely": "Cô đơn",
+      "numb": "Trống rỗng",
+      "confused": "Rối bời",
+      "calm": "Bình tĩnh",
+      "grateful": "Biết ơn",
+      "proud": "Tự hào",
+      "excited": "Hào hứng",
+      "content": "Hài lòng"
+    },
+    "layer3_questions": [
+      "Cụ thể chi tiết nào đã kích hoạt cảm xúc đó?",
+      "Lúc đó thực ra bạn đang mong đợi hoặc cần điều gì?",
+      "Nếu bạn thân gặp chuyện y hệt, bạn sẽ nói gì với họ?",
+      "Lần tới gặp lại tình huống này, bạn muốn phản ứng khác đi ở điểm nào?"
+    ],
+    "goodnight": [
+      "Cảm ơn bạn đã dành vài phút cho chính mình tối nay. Ngủ ngon nhé 🌙",
+      "Đặt mọi thứ xuống đây được rồi. Chúc bạn một giấc ngủ thật sâu.",
+      "Hôm nay bạn đã đi qua đủ rồi. Nghỉ ngơi thôi nào 🌙",
+      "Ghi lại được từng này đã là rất tốt rồi. Ngủ ngon nhé.",
+      "Đêm nay nhẹ đầu hơn một chút nhé. Hẹn gặp lại bạn ngày mai 🌙"
+    ],
+    "push_reminders": [
+      "Dành 2 phút trút bớt suy nghĩ hôm nay trước khi ngủ nhé 🌙",
+      "Hôm nay trong đầu có gì nặng không? Nhắn ra đây cho nhẹ nào",
+      "Mirror đang mở sẵn chờ bạn kể 1 chuyện nhỏ của hôm nay đấy ✨",
+      "Không cần viết dài đâu, vài dòng thôi cho nhẹ đầu rồi đi ngủ nhé",
+      "Trước khi tắt đèn, ghé Mirror thả lại một mảnh của hôm nay nhé 🌙",
+      "Hôm nay của bạn thế nào? Vào nói vài câu với chính mình nào"
+    ]
+  },
+  "en": {
+    "ui": {
+      "nav": {
+        "appTitle": "Mirror",
+        "history": "History",
+        "backToChat": "Journal",
+        "settings": "Settings",
+        "langToggleAria": "Switch language between Vietnamese and English"
+      },
+      "chat": {
+        "placeholderTitle": "Chat",
+        "placeholderBody": "Chat view will be built in Phase 4.",
+        "inputPlaceholder": "Write what's on your mind...",
+        "send": "Send",
+        "continue": "Continue →",
+        "hintButton": "💡 Stuck?",
+        "anotherQuestion": "Another question ↻",
+        "skipLayer3": "Skip Layer 3 & finish",
+        "skipLayer3Short": "Too tired, wrap up here",
+        "finishSession": "Finish session",
+        "saveDraft": "Save draft – think tomorrow",
+        "writeMore": "Write more (vent)",
+        "freeDivider": "— free thoughts —",
+        "draftBanner": "You left yesterday's reflection unfinished. Want to wrap it up?",
+        "draftBannerAction": "Continue",
+        "draftBannerDismiss": "Later",
+        "closedTitle": "That's enough for today.",
+        "closedDraftTitle": "Saved as draft. It's okay to revisit tomorrow."
+      },
+      "history": {
+        "placeholderTitle": "History",
+        "placeholderBody": "Past sessions will be built in Phase 8.",
+        "modeChat": "Conversation",
+        "modeSummary": "3-line summary",
+        "filterDraftsOnly": "Drafts only",
+        "searchPlaceholder": "Search keywords...",
+        "empty": "No sessions match your filter yet.",
+        "loadMore": "Load more",
+        "openDay": "Open this day",
+        "statusDraft": "Draft",
+        "statusCompleted": "Completed",
+        "summaryFact": "Fact",
+        "summaryEmotion": "Emotion",
+        "summaryQuestion": "Question"
+      },
+      "settings": {
+        "title": "Settings",
+        "language": "Language",
+        "backupSection": "Backup & Restore",
+        "exportData": "Export data (.json)",
+        "importData": "Import data",
+        "lastBackup": "Last backup",
+        "lastBackupNever": "Never backed up",
+        "dangerZone": "Danger zone",
+        "deleteAll": "Delete all data",
+        "deleteConfirmPrompt": "Type XOA to confirm deleting all journal entries:",
+        "deleteConfirmWord": "XOA",
+        "lockSection": "App lock",
+        "enablePin": "Enable PIN lock",
+        "changePin": "Change PIN",
+        "disablePin": "Disable PIN",
+        "forgotPinNote": "Forgot PIN: you will need to clear browser data or restore from a backup file.",
+        "reminderSection": "Evening reminder",
+        "enableReminder": "Enable 22:00 reminder",
+        "testPush": "Send test notification",
+        "installHint": "Tap Share → Add to Home Screen to enable notifications."
+      },
+      "backup": {
+        "importPreview": "Found {count} sessions, from {from} to {to}. Merge into current data?",
+        "importConfirm": "Merge data",
+        "importCancel": "Cancel",
+        "reminderBanner": "It's been over 14 days since your last backup.",
+        "reminderAction": "Back up now",
+        "reminderDismiss": "Remind later"
+      },
+      "lock": {
+        "title": "Mirror is locked",
+        "enterPin": "Enter your 4-digit PIN",
+        "confirmPin": "Re-enter PIN to confirm",
+        "mismatch": "PINs didn't match. Try again.",
+        "wrongPin": "Incorrect PIN.",
+        "lockedOut": "5 wrong attempts. Wait {seconds}s.",
+        "forgotPin": "Forgot PIN?",
+        "forgotPinExplain": "PIN cannot be recovered. You can only wipe current data and restore from a backup file."
+      },
+      "toast": {
+        "offlineFailed": "Could not enable offline mode.",
+        "dbOpenFailed": "Could not open local database.",
+        "contentLoadFailed": "Could not load app content.",
+        "savedDraft": "Draft saved.",
+        "sessionCompleted": "Session completed.",
+        "exported": "Backup exported.",
+        "imported": "Data imported successfully.",
+        "importInvalid": "Invalid or corrupted backup file.",
+        "deletedAll": "All data deleted.",
+        "copied": "Copied to clipboard.",
+        "langSwitched": "Switched to English."
+      }
+    },
+    "layer1_openers": [
+      "What stood out most today?",
+      "If today were a single movie scene, which moment would it be?",
+      "What took up the most space in your head today?",
+      "What moment from today do you want to catch before it fades?",
+      "Did anything today turn out differently than you expected?",
+      "What made today stick with you, good or tiring?",
+      "Before closing out the day, what do you want to set down here?"
+    ],
+    "layer1_hints": [
+      "Was there a tiny moment today that made you pause, even for one second?",
+      "When did your energy drop or spike the most today?",
+      "Is there something someone said or did today still lingering in your head?",
+      "Was there anything you did a tiny bit better today than yesterday?",
+      "Was there something you quietly avoided or put off today?",
+      "If you told a friend about today in two sentences, what would you mention first?"
+    ],
+    "layer2_prompt": "How did you feel in that moment?",
+    "emotions": {
+      "anxious": "Anxious",
+      "drained": "Drained",
+      "frustrated": "Frustrated",
+      "overwhelmed": "Overwhelmed",
+      "sad": "Sad",
+      "lonely": "Lonely",
+      "numb": "Numb",
+      "confused": "Confused",
+      "calm": "Calm",
+      "grateful": "Grateful",
+      "proud": "Proud",
+      "excited": "Excited",
+      "content": "Content"
+    },
+    "layer3_questions": [
+      "What specific detail triggered that feeling?",
+      "What were you actually hoping for or needing in that moment?",
+      "If a close friend went through the exact same thing, what would you tell them?",
+      "Next time this comes up, what one thing would you want to do differently?"
+    ],
+    "goodnight": [
+      "Thanks for taking a few minutes for yourself tonight. Sleep well 🌙",
+      "You can set everything down here now. Have a restful night.",
+      "You made it through today. Time to rest 🌙",
+      "Getting this down is more than enough. Goodnight.",
+      "Hope your mind feels a little lighter tonight. See you tomorrow 🌙"
+    ],
+    "push_reminders": [
+      "Take 2 minutes to unload today's thoughts before bed 🌙",
+      "Anything heavy on your mind today? Drop it here to lighten up",
+      "Mirror is open whenever you're ready to drop one small moment from today ✨",
+      "No need to write a lot—just a few lines to clear your head before sleep",
+      "Before lights out, leave a little piece of today in Mirror 🌙",
+      "How was today? Come check in with yourself for a minute"
+    ]
+  }
+}
