@@ -1,16 +1,39 @@
 import { createEmptySession, getSession, saveSession } from "./db.js";
 import { formatDateForDisplay, getJournalDate } from "./dateutil.js";
-import { getLang, getLangData, pickDaily, pickRandom, t } from "./i18n.js";
+import {
+  getEmotionTypes,
+  getLang,
+  getLangData,
+  pickDaily,
+  pickRandom,
+  t,
+} from "./i18n.js";
 
 function createMessageId() {
   return `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function hasUserFactMessage(session) {
+function hasUserMessageInLayer(session, layer) {
   return (
     Array.isArray(session?.messages) &&
-    session.messages.some((msg) => msg.sender === "user" && msg.layer === "fact")
+    session.messages.some((msg) => msg.sender === "user" && msg.layer === layer)
   );
+}
+
+function hasSelectedEmotion(session) {
+  return Array.isArray(session?.emotions) && session.emotions.length > 0;
+}
+
+function cycleIntensity(current) {
+  if (current === 2) return 3;
+  if (current === 3) return 1;
+  return 2;
+}
+
+function formatIntensityDots(intensity) {
+  if (intensity === 3) return "●●●";
+  if (intensity === 1) return "●○○";
+  return "●●○";
 }
 
 function findLastHintIndex(session, hints) {
@@ -55,6 +78,7 @@ export function mountChat(container, { showToast }) {
   let isPersisted = false;
   let isSaving = false;
   let lastHintIndex = -1;
+  let saveChain = Promise.resolve();
 
   container.replaceChildren();
 
@@ -75,6 +99,10 @@ export function mountChat(container, { showToast }) {
   const footerEl = document.createElement("div");
   footerEl.className = "chat-footer";
 
+  const emotionPanelEl = document.createElement("div");
+  emotionPanelEl.className = "emotion-panel";
+  emotionPanelEl.hidden = true;
+
   const actionsEl = document.createElement("div");
   actionsEl.className = "chat-actions";
 
@@ -85,7 +113,7 @@ export function mountChat(container, { showToast }) {
 
   const continueBtn = document.createElement("button");
   continueBtn.type = "button";
-  continueBtn.className = "btn btn-primary btn-action";
+  continueBtn.className = "btn btn-primary btn-action btn-continue";
   continueBtn.textContent = t("ui.chat.continue");
   continueBtn.disabled = true;
 
@@ -107,9 +135,16 @@ export function mountChat(container, { showToast }) {
   sendBtn.disabled = true;
 
   composerEl.append(textareaEl, sendBtn);
-  footerEl.append(actionsEl, composerEl);
+  footerEl.append(emotionPanelEl, actionsEl, composerEl);
   screenEl.append(messagesWrapEl, footerEl);
   container.appendChild(screenEl);
+
+  function debugEmotions() {
+    const list = Array.isArray(session?.emotions) ? session.emotions : [];
+    console.log("[Mirror] session.emotions:", list);
+    return list;
+  }
+  window.__debugEmotions = debugEmotions;
 
   function scrollToBottom() {
     window.requestAnimationFrame(() => {
@@ -118,14 +153,114 @@ export function mountChat(container, { showToast }) {
     });
   }
 
+  function buildEmotionGroup(emotionIds, emotionLabels, selectedMap, groupClass) {
+    const groupEl = document.createElement("div");
+    groupEl.className = `emotion-group ${groupClass}`;
+
+    for (const id of emotionIds) {
+      const label = emotionLabels[id] || id;
+      const selected = selectedMap.get(id);
+
+      const chipEl = document.createElement("div");
+      chipEl.className = selected ? "emotion-chip is-selected" : "emotion-chip";
+      chipEl.dataset.emotionId = id;
+
+      const mainBtn = document.createElement("button");
+      mainBtn.type = "button";
+      mainBtn.className = "emotion-chip-main";
+      mainBtn.dataset.emotionId = id;
+      mainBtn.setAttribute("aria-pressed", selected ? "true" : "false");
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "emotion-chip-label";
+      labelSpan.textContent = label;
+      mainBtn.appendChild(labelSpan);
+
+      if (selected) {
+        const dotsSpan = document.createElement("span");
+        dotsSpan.className = "emotion-dots";
+        dotsSpan.textContent = formatIntensityDots(selected.intensity);
+        mainBtn.appendChild(dotsSpan);
+      }
+
+      chipEl.appendChild(mainBtn);
+
+      if (selected) {
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "emotion-chip-remove";
+        removeBtn.dataset.emotionId = id;
+        removeBtn.textContent = "×";
+        removeBtn.setAttribute("aria-label", `${label} ×`);
+        chipEl.appendChild(removeBtn);
+      }
+
+      groupEl.appendChild(chipEl);
+    }
+
+    return groupEl;
+  }
+
+  function renderEmotionPanel() {
+    const inEmotionLayer = (session?.currentLayer || "fact") === "emotion";
+    emotionPanelEl.hidden = !inEmotionLayer;
+
+    if (!inEmotionLayer || !session) {
+      emotionPanelEl.replaceChildren();
+      return;
+    }
+
+    const emotionTypes = getEmotionTypes();
+    const emotionLabels = getLangData()?.emotions || {};
+    const negativeIds = [];
+    const positiveIds = [];
+
+    for (const [id, type] of Object.entries(emotionTypes)) {
+      if (type === "positive") {
+        positiveIds.push(id);
+      } else {
+        negativeIds.push(id);
+      }
+    }
+
+    const selectedMap = new Map();
+    if (Array.isArray(session.emotions)) {
+      for (const item of session.emotions) {
+        if (item && item.id) {
+          selectedMap.set(item.id, item);
+        }
+      }
+    }
+
+    emotionPanelEl.replaceChildren(
+      buildEmotionGroup(negativeIds, emotionLabels, selectedMap, "emotion-group-negative"),
+      buildEmotionGroup(positiveIds, emotionLabels, selectedMap, "emotion-group-positive")
+    );
+  }
+
   function updateControls() {
     const isEmpty = textareaEl.value.trim().length === 0;
     sendBtn.disabled = isEmpty || isSaving || !session;
 
-    const inFactLayer = (session?.currentLayer || "fact") === "fact";
-    actionsEl.hidden = !inFactLayer;
+    const layer = session?.currentLayer || "fact";
+    const inFactLayer = layer === "fact";
+    const inEmotionLayer = layer === "emotion";
+
+    emotionPanelEl.hidden = !inEmotionLayer;
+    actionsEl.hidden = !(inFactLayer || inEmotionLayer);
+
+    hintBtn.hidden = !inFactLayer;
     hintBtn.disabled = isSaving || !session;
-    continueBtn.disabled = isSaving || !hasUserFactMessage(session);
+
+    if (inFactLayer) {
+      continueBtn.disabled = isSaving || !hasUserMessageInLayer(session, "fact");
+    } else if (inEmotionLayer) {
+      const canContinue =
+        hasSelectedEmotion(session) || hasUserMessageInLayer(session, "emotion");
+      continueBtn.disabled = isSaving || !canContinue;
+    } else {
+      continueBtn.disabled = true;
+    }
   }
 
   function renderAllMessages() {
@@ -140,6 +275,83 @@ export function mountChat(container, { showToast }) {
     }
     chatListEl.appendChild(fragment);
     scrollToBottom();
+  }
+
+  function queueEmotionSave() {
+    saveChain = saveChain
+      .catch(() => {})
+      .then(async () => {
+        if (!session) return;
+        try {
+          session.lang = getLang();
+          const saved = await saveSession(session);
+          if (!destroyed && session) {
+            session.updatedAt = saved.updatedAt;
+            isPersisted = true;
+          }
+        } catch (err) {
+          console.error("[chat] Failed to save emotions:", err);
+          if (!destroyed) {
+            showToast(t("ui.toast.dbOpenFailed"));
+          }
+        }
+      });
+    return saveChain;
+  }
+
+  function toggleOrCycleEmotion(emotionId) {
+    if (!session) return;
+    if (!Array.isArray(session.emotions)) {
+      session.emotions = [];
+    }
+
+    const existing = session.emotions.find((item) => item.id === emotionId);
+    if (existing) {
+      existing.intensity = cycleIntensity(existing.intensity);
+    } else {
+      session.emotions.push({ id: emotionId, intensity: 2 });
+    }
+
+    renderEmotionPanel();
+    updateControls();
+    queueEmotionSave();
+  }
+
+  function removeEmotion(emotionId) {
+    if (!session || !Array.isArray(session.emotions)) return;
+
+    const next = session.emotions.filter((item) => item.id !== emotionId);
+    if (next.length === session.emotions.length) {
+      return;
+    }
+
+    session.emotions = next;
+    renderEmotionPanel();
+    updateControls();
+    queueEmotionSave();
+  }
+
+  function handleEmotionPanelClick(event) {
+    if (!session || session.currentLayer !== "emotion") {
+      return;
+    }
+
+    const removeBtn = event.target.closest(".emotion-chip-remove");
+    if (removeBtn) {
+      const emotionId = removeBtn.dataset.emotionId;
+      if (emotionId) {
+        removeEmotion(emotionId);
+      }
+      return;
+    }
+
+    const mainBtn = event.target.closest(".emotion-chip-main");
+    if (mainBtn) {
+      const emotionId = mainBtn.dataset.emotionId;
+      if (emotionId) {
+        toggleOrCycleEmotion(emotionId);
+      }
+    }
   }
 
   async function handleSend() {
@@ -170,7 +382,9 @@ export function mountChat(container, { showToast }) {
     session.lang = getLang();
 
     try {
-      session = await saveSession(session);
+      await saveChain.catch(() => {});
+      const saved = await saveSession(session);
+      session.updatedAt = saved.updatedAt;
       isPersisted = true;
 
       if (destroyed) return;
@@ -224,7 +438,9 @@ export function mountChat(container, { showToast }) {
       isSaving = true;
       updateControls();
       try {
-        session = await saveSession(session);
+        await saveChain.catch(() => {});
+        const saved = await saveSession(session);
+        session.updatedAt = saved.updatedAt;
       } catch (err) {
         console.error("[chat] Failed to save hint message:", err);
         showToast(t("ui.toast.dbOpenFailed"));
@@ -237,11 +453,76 @@ export function mountChat(container, { showToast }) {
     }
   }
 
-  function handleContinue() {
-    if (!session || !hasUserFactMessage(session)) {
+  async function handleContinue() {
+    if (!session || isSaving) {
       return;
     }
-    showToast("Layer 2 coming next");
+
+    const layer = session.currentLayer || "fact";
+
+    if (layer === "fact") {
+      if (!hasUserMessageInLayer(session, "fact")) {
+        return;
+      }
+
+      isSaving = true;
+      updateControls();
+
+      const prevLayer = session.currentLayer;
+      const promptText = getLangData()?.layer2_prompt || "";
+      const botMessage = promptText
+        ? {
+            id: createMessageId(),
+            sender: "bot",
+            layer: "emotion",
+            text: promptText,
+            timestamp: Date.now(),
+          }
+        : null;
+
+      session.currentLayer = "emotion";
+      session.lang = getLang();
+      if (botMessage) {
+        session.messages.push(botMessage);
+      }
+
+      try {
+        await saveChain.catch(() => {});
+        const saved = await saveSession(session);
+        session.updatedAt = saved.updatedAt;
+        isPersisted = true;
+
+        if (destroyed) return;
+
+        if (botMessage) {
+          chatListEl.appendChild(createBubbleElement(botMessage));
+        }
+        renderEmotionPanel();
+        scrollToBottom();
+      } catch (err) {
+        session.currentLayer = prevLayer;
+        if (botMessage) {
+          session.messages.pop();
+        }
+        console.error("[chat] Failed to transition to Layer 2:", err);
+        showToast(t("ui.toast.dbOpenFailed"));
+      } finally {
+        isSaving = false;
+        if (!destroyed) {
+          updateControls();
+        }
+      }
+      return;
+    }
+
+    if (layer === "emotion") {
+      const canContinue =
+        hasSelectedEmotion(session) || hasUserMessageInLayer(session, "emotion");
+      if (!canContinue) {
+        return;
+      }
+      showToast("Layer 3 coming next");
+    }
   }
 
   function handleInput() {
@@ -259,6 +540,7 @@ export function mountChat(container, { showToast }) {
     }
   }
 
+  emotionPanelEl.addEventListener("click", handleEmotionPanelClick);
   textareaEl.addEventListener("input", handleInput);
   textareaEl.addEventListener("focus", handleFocus);
   sendBtn.addEventListener("click", handleSend);
@@ -295,6 +577,9 @@ export function mountChat(container, { showToast }) {
       if (!Array.isArray(session.messages)) {
         session.messages = [];
       }
+      if (!Array.isArray(session.emotions)) {
+        session.emotions = [];
+      }
     } else {
       session = createEmptySession(todayDate, getLang());
       isPersisted = false;
@@ -318,11 +603,16 @@ export function mountChat(container, { showToast }) {
     lastHintIndex = findLastHintIndex(session, hints);
 
     renderAllMessages();
+    renderEmotionPanel();
     updateControls();
   })();
 
   return function cleanup() {
     destroyed = true;
+    if (window.__debugEmotions === debugEmotions) {
+      delete window.__debugEmotions;
+    }
+    emotionPanelEl.removeEventListener("click", handleEmotionPanelClick);
     textareaEl.removeEventListener("input", handleInput);
     textareaEl.removeEventListener("focus", handleFocus);
     sendBtn.removeEventListener("click", handleSend);

@@ -382,6 +382,130 @@ body.keyboard-open .chat-footer {
   padding-bottom: var(--space-sm);
 }
 
+/* Emotion Chip Panel (Layer 2) */
+.emotion-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: 30dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--space-2xs);
+  animation: fadeUp var(--duration-base) var(--ease-smooth) both;
+}
+
+.emotion-panel[hidden] {
+  display: none;
+}
+
+body.keyboard-open .emotion-panel {
+  max-height: 22dvh;
+}
+
+.emotion-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.emotion-group-positive {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.emotion-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  overflow: hidden;
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth),
+    border-color var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth);
+}
+
+.emotion-chip.is-selected {
+  background-color: var(--bubble-user);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+
+.emotion-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-md);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.emotion-chip.is-selected .emotion-chip-main {
+  padding-right: var(--space-xs);
+  font-weight: 600;
+}
+
+.emotion-chip-main:active {
+  opacity: 0.75;
+}
+
+.emotion-dots {
+  font-size: 0.6875rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.emotion-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-xs);
+  border: none;
+  border-left: 1px solid var(--bubble-user-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth);
+}
+
+@media (hover: hover) {
+  .emotion-chip:not(.is-selected):hover {
+    background-color: var(--bg-elevated);
+    border-color: var(--border-strong);
+  }
+
+  .emotion-chip-remove:hover {
+    background-color: var(--bg-elevated-hover);
+    color: var(--text-primary);
+  }
+}
+
+.emotion-chip-remove:active {
+  color: var(--text-primary);
+}
+
 .chat-actions {
   display: flex;
   align-items: center;
@@ -398,6 +522,10 @@ body.keyboard-open .chat-footer {
   font-size: var(--font-size-sm);
   padding: 0 var(--space-lg);
   border-radius: var(--radius-pill);
+}
+
+.btn-continue {
+  margin-left: auto;
 }
 
 .composer {
