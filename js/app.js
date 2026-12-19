@@ -116,15 +116,20 @@ function renderChrome() {
   const lang = getLang();
   const isHistory = getCurrentRoute() === "#/history";
 
+  document.documentElement.lang = lang;
+
   if (appTitleEl) {
     appTitleEl.textContent = t("ui.nav.appTitle");
   }
 
-  langToggleBtn.textContent = lang.toUpperCase();
-  langToggleBtn.setAttribute("aria-label", t("ui.nav.langToggleAria"));
+  const langAria = t("ui.nav.langToggleAria");
+  langToggleBtn.dataset.lang = lang;
+  langToggleBtn.setAttribute("aria-label", langAria);
+  langToggleBtn.setAttribute("title", `${langAria} (${lang.toUpperCase()})`);
 
-  historyBtn.textContent = isHistory ? t("ui.nav.backToChat") : t("ui.nav.history");
-  historyBtn.setAttribute("aria-label", historyBtn.textContent);
+  const historyLabel = isHistory ? t("ui.nav.backToChat") : t("ui.nav.history");
+  historyBtn.setAttribute("aria-label", historyLabel);
+  historyBtn.setAttribute("title", historyLabel);
   historyBtn.classList.toggle("is-active", isHistory);
   historyBtn.setAttribute("aria-current", isHistory ? "page" : "false");
 }
