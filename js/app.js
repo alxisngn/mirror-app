@@ -1,6 +1,7 @@
 import { openDB } from "./db.js";
 import { selfTestDates } from "./dateutil.js";
 import { loadContent, getLang, setLang, t } from "./i18n.js";
+import { mountChat } from "./chat.js";
 
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
@@ -9,6 +10,7 @@ const historyBtn = document.getElementById("history-btn");
 const langToggleBtn = document.getElementById("lang-toggle");
 
 let toastTimer = null;
+let cleanupCurrentView = null;
 
 export function showToast(message, duration = 2600) {
   if (!toastEl) return;
@@ -22,6 +24,27 @@ export function showToast(message, duration = 2600) {
     toastEl.classList.remove("show");
     toastTimer = null;
   }, duration);
+}
+
+function setupViewportHeight() {
+  const vv = window.visualViewport;
+  if (!vv) {
+    return;
+  }
+
+  const syncViewport = () => {
+    document.documentElement.style.setProperty("--app-height", `${vv.height}px`);
+    const keyboardOpen = window.innerHeight - vv.height > 100;
+    document.body.classList.toggle("keyboard-open", keyboardOpen);
+
+    if (vv.offsetTop > 0) {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  syncViewport();
+  vv.addEventListener("resize", syncViewport);
+  vv.addEventListener("scroll", syncViewport);
 }
 
 async function registerServiceWorker() {
@@ -107,10 +130,16 @@ function renderChrome() {
 }
 
 function renderRoute() {
+  if (typeof cleanupCurrentView === "function") {
+    cleanupCurrentView();
+    cleanupCurrentView = null;
+  }
+
   const route = getCurrentRoute();
   const isHistory = route === "#/history";
 
   renderChrome();
+  viewEl.classList.toggle("view-chat", !isHistory);
 
   if (isHistory) {
     renderPlaceholder(
@@ -118,10 +147,7 @@ function renderRoute() {
       t("ui.history.placeholderBody")
     );
   } else {
-    renderPlaceholder(
-      t("ui.chat.placeholderTitle"),
-      t("ui.chat.placeholderBody")
-    );
+    cleanupCurrentView = mountChat(viewEl, { showToast });
   }
 }
 
@@ -129,6 +155,8 @@ async function init() {
   if (!window.location.hash) {
     window.location.replace("#/");
   }
+
+  setupViewportHeight();
 
   try {
     await loadContent();
@@ -150,9 +178,9 @@ async function init() {
 
   window.addEventListener("hashchange", renderRoute);
 
+  await initDataLayer();
   renderRoute();
   registerServiceWorker();
-  initDataLayer();
 }
 
 init();
