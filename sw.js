@@ -1,6 +1,6 @@
 // Bump CACHE_NAME every time any precached file is added or modified
 // so browsers and iOS Home Screen PWA fetch the latest version.
-const CACHE_NAME = "mirror-v9";
+const CACHE_NAME = "mirror-v10";
 
 const PRECACHE_URLS = [
   "./",
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   "./js/chat.js",
   "./js/dateutil.js",
   "./js/db.js",
+  "./js/history.js",
   "./js/i18n.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

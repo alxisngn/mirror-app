@@ -2,6 +2,7 @@ import { openDB } from "./db.js";
 import { selfTestDates } from "./dateutil.js";
 import { loadContent, getLang, setLang, t } from "./i18n.js";
 import { mountChat } from "./chat.js";
+import { mountHistory } from "./history.js";
 
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
@@ -116,24 +117,6 @@ function getCurrentRoute() {
   return { name: "today", date: null };
 }
 
-function renderPlaceholder(titleText, bodyText) {
-  viewEl.replaceChildren();
-
-  const card = document.createElement("section");
-  card.className = "placeholder-card";
-
-  const title = document.createElement("h1");
-  title.className = "placeholder-title";
-  title.textContent = titleText;
-
-  const text = document.createElement("p");
-  text.className = "placeholder-text";
-  text.textContent = bodyText;
-
-  card.append(title, text);
-  viewEl.appendChild(card);
-}
-
 function renderChrome(route) {
   const lang = getLang();
   const isHistory = route.name === "history";
@@ -169,10 +152,7 @@ function renderRoute() {
   viewEl.classList.toggle("view-chat", !isHistory);
 
   if (isHistory) {
-    renderPlaceholder(
-      t("ui.history.placeholderTitle"),
-      t("ui.history.placeholderBody")
-    );
+    cleanupCurrentView = mountHistory(viewEl, { showToast });
   } else {
     cleanupCurrentView = mountChat(viewEl, {
       showToast,
