@@ -88,10 +88,13 @@
         "deleteCancelButton": "Hủy",
         "lockSection": "Khóa ứng dụng",
         "lockPlaceholder": "Khóa PIN 4 số sẽ được thêm ở Phase 10.",
+        "pinStatusLabel": "Trạng thái khóa PIN",
+        "pinStatusOn": "Đang bật",
+        "pinStatusOff": "Đang tắt",
         "enablePin": "Bật khóa PIN",
         "changePin": "Đổi mã PIN",
         "disablePin": "Tắt khóa PIN",
-        "forgotPinNote": "Quên PIN: cần xóa dữ liệu trình duyệt hoặc khôi phục từ file backup.",
+        "forgotPinNote": "Quên PIN: cần xóa dữ liệu trình duyệt hoặc khôi phục từ file backup",
         "reminderSection": "Nhắc nhở buổi tối",
         "reminderPlaceholder": "Nhắc nhở buổi tối (22:00) sẽ được thêm ở bản v0.3.",
         "enableReminder": "Bật nhắc nhở 22:00",
@@ -109,13 +112,21 @@
       },
       "lock": {
         "title": "Mirror đang khóa",
+        "setupTitle": "Bật khóa PIN",
+        "changeTitle": "Đổi mã PIN",
+        "disableTitle": "Tắt khóa PIN",
         "enterPin": "Nhập mã PIN 4 số",
+        "enterCurrentPin": "Nhập mã PIN hiện tại",
+        "enterNewPin": "Nhập mã PIN 4 số mới",
         "confirmPin": "Nhập lại mã PIN để xác nhận",
         "mismatch": "Hai lần nhập không khớp. Thử lại nhé.",
         "wrongPin": "Sai mã PIN.",
         "lockedOut": "Nhập sai quá 5 lần. Chờ {seconds} giây nhé.",
         "forgotPin": "Quên PIN?",
-        "forgotPinExplain": "Không thể khôi phục PIN. Bạn chỉ có thể xóa toàn bộ dữ liệu hiện tại rồi nhập lại từ file backup."
+        "forgotPinExplain": "Quên PIN: cần xóa dữ liệu trình duyệt hoặc khôi phục từ file backup. Không thể khôi phục mã PIN hiện tại — bạn có thể xóa toàn bộ dữ liệu bên dưới để mở khóa lại ứng dụng.",
+        "backToPin": "Quay lại nhập PIN",
+        "keypadAria": "Bàn phím nhập mã PIN",
+        "backspaceAria": "Xóa một số"
       },
       "toast": {
         "offlineFailed": "Không thể đăng ký chế độ offline.",
@@ -131,7 +142,12 @@
         "deletedAll": "Đã xóa toàn bộ dữ liệu.",
         "deleteFailed": "Không thể xóa dữ liệu.",
         "copied": "Đã sao chép vào bộ nhớ tạm.",
-        "langSwitched": "Đã chuyển sang Tiếng Việt."
+        "langSwitched": "Đã chuyển sang Tiếng Việt.",
+        "pinEnabled": "Đã bật khóa PIN.",
+        "pinChanged": "Đã đổi mã PIN.",
+        "pinDisabled": "Đã tắt khóa PIN.",
+        "pinError": "Có lỗi xảy ra với khóa PIN. Thử lại nhé.",
+        "pinCryptoUnsupported": "Trình duyệt cần HTTPS hoặc localhost để dùng khóa PIN."
       }
     },
     "layer1_openers": [
@@ -263,6 +279,9 @@
         "deleteCancelButton": "Cancel",
         "lockSection": "App lock",
         "lockPlaceholder": "4-digit PIN lock is coming in Phase 10.",
+        "pinStatusLabel": "PIN lock status",
+        "pinStatusOn": "Enabled",
+        "pinStatusOff": "Disabled",
         "enablePin": "Enable PIN lock",
         "changePin": "Change PIN",
         "disablePin": "Disable PIN",
@@ -284,13 +303,21 @@
       },
       "lock": {
         "title": "Mirror is locked",
+        "setupTitle": "Enable PIN lock",
+        "changeTitle": "Change PIN",
+        "disableTitle": "Disable PIN",
         "enterPin": "Enter your 4-digit PIN",
+        "enterCurrentPin": "Enter your current PIN",
+        "enterNewPin": "Enter a new 4-digit PIN",
         "confirmPin": "Re-enter PIN to confirm",
         "mismatch": "PINs didn't match. Try again.",
         "wrongPin": "Incorrect PIN.",
         "lockedOut": "5 wrong attempts. Wait {seconds}s.",
         "forgotPin": "Forgot PIN?",
-        "forgotPinExplain": "PIN cannot be recovered. You can only wipe current data and restore from a backup file."
+        "forgotPinExplain": "Forgot PIN: you will need to clear browser data or restore from a backup file. The PIN cannot be recovered — you can wipe current data below to unlock the app.",
+        "backToPin": "Back to PIN entry",
+        "keypadAria": "PIN numeric keypad",
+        "backspaceAria": "Delete digit"
       },
       "toast": {
         "offlineFailed": "Could not enable offline mode.",
@@ -306,7 +333,12 @@
         "deletedAll": "All data deleted.",
         "deleteFailed": "Could not delete data.",
         "copied": "Copied to clipboard.",
-        "langSwitched": "Switched to English."
+        "langSwitched": "Switched to English.",
+        "pinEnabled": "PIN lock enabled.",
+        "pinChanged": "PIN updated.",
+        "pinDisabled": "PIN lock disabled.",
+        "pinError": "Something went wrong with PIN lock. Please try again.",
+        "pinCryptoUnsupported": "PIN lock requires HTTPS or localhost."
       }
     },
     "layer1_openers": [

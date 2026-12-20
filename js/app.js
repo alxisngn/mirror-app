@@ -4,7 +4,14 @@ import { loadContent, getLang, setLang, t } from "./i18n.js";
 import { mountChat } from "./chat.js";
 import { mountHistory } from "./history.js";
 import { mountSettings } from "./backup.js";
+import {
+  isLockOverlayOpen,
+  isPinEnabled,
+  setupAutoLock,
+  showLockScreen,
+} from "./lock.js";
 
+const appShellEl = document.querySelector(".app-shell");
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
 const appTitleEl = document.getElementById("app-title");
@@ -156,7 +163,33 @@ function handleLanguageChanged() {
   showToast(t("ui.toast.langSwitched"));
 }
 
+function clearViewForLock() {
+  if (typeof cleanupCurrentView === "function") {
+    cleanupCurrentView();
+    cleanupCurrentView = null;
+  }
+  viewEl.replaceChildren();
+  if (appShellEl) {
+    appShellEl.hidden = true;
+  }
+}
+
+function restoreViewAfterUnlock(result) {
+  if (appShellEl) {
+    appShellEl.hidden = false;
+  }
+  if (result && result.wiped && window.location.hash !== "#/") {
+    window.location.hash = "#/";
+    return;
+  }
+  renderRoute();
+}
+
 function renderRoute() {
+  if (isLockOverlayOpen()) {
+    return;
+  }
+
   if (typeof cleanupCurrentView === "function") {
     cleanupCurrentView();
     cleanupCurrentView = null;
@@ -188,6 +221,11 @@ async function init() {
     window.location.replace("#/");
   }
 
+  // Hide app shell immediately when PIN is enabled so no content flashes before unlock.
+  if (isPinEnabled() && appShellEl) {
+    appShellEl.hidden = true;
+  }
+
   setupViewportHeight();
 
   try {
@@ -216,7 +254,21 @@ async function init() {
   window.addEventListener("hashchange", renderRoute);
 
   await initDataLayer();
-  renderRoute();
+
+  if (isPinEnabled()) {
+    clearViewForLock();
+    const unlockResult = await showLockScreen({ showToast });
+    restoreViewAfterUnlock(unlockResult);
+  } else {
+    renderRoute();
+  }
+
+  setupAutoLock({
+    onLock: clearViewForLock,
+    onUnlock: restoreViewAfterUnlock,
+    showToast,
+  });
+
   registerServiceWorker();
 }
 

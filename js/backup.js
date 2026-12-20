@@ -1,6 +1,12 @@
 import { clearAll, getAllSessions, importSessions } from "./db.js";
 import { addDays, formatDateForDisplay, getJournalDate } from "./dateutil.js";
 import { getLang, setLang, t } from "./i18n.js";
+import {
+  isPinEnabled,
+  startChangePinFlow,
+  startDisablePinFlow,
+  startEnablePinFlow,
+} from "./lock.js";
 
 const LAST_BACKUP_KEY = "mirror_last_backup_at";
 const BACKUP_DISMISS_KEY = "mirror_backup_remind_dismissed_at";
@@ -351,19 +357,51 @@ export function mountSettings(container, { showToast, onLangChange }) {
     importPreviewEl
   );
 
-  /* 3. Lock Placeholder Section (Phase 10) */
+  /* 3. App Lock Section (Phase 10) */
   const lockCardEl = document.createElement("div");
-  lockCardEl.className = "settings-card settings-card-muted";
+  lockCardEl.className = "settings-card";
 
   const lockTitleEl = document.createElement("h2");
   lockTitleEl.className = "settings-section-title";
   lockTitleEl.textContent = t("ui.settings.lockSection");
 
-  const lockDescEl = document.createElement("p");
-  lockDescEl.className = "settings-placeholder-text";
-  lockDescEl.textContent = t("ui.settings.lockPlaceholder");
+  const pinStatusRowEl = document.createElement("div");
+  pinStatusRowEl.className = "settings-meta-row";
 
-  lockCardEl.append(lockTitleEl, lockDescEl);
+  const pinStatusLabelEl = document.createElement("span");
+  pinStatusLabelEl.className = "settings-meta-label";
+  pinStatusLabelEl.textContent = t("ui.settings.pinStatusLabel");
+
+  const pinStatusValueEl = document.createElement("span");
+  pinStatusValueEl.className = "settings-meta-value";
+
+  pinStatusRowEl.append(pinStatusLabelEl, pinStatusValueEl);
+
+  const lockActionsEl = document.createElement("div");
+  lockActionsEl.className = "settings-actions";
+
+  const enablePinBtn = document.createElement("button");
+  enablePinBtn.type = "button";
+  enablePinBtn.className = "btn btn-primary settings-action-btn";
+  enablePinBtn.textContent = t("ui.settings.enablePin");
+
+  const changePinBtn = document.createElement("button");
+  changePinBtn.type = "button";
+  changePinBtn.className = "btn btn-ghost settings-action-btn";
+  changePinBtn.textContent = t("ui.settings.changePin");
+
+  const disablePinBtn = document.createElement("button");
+  disablePinBtn.type = "button";
+  disablePinBtn.className = "btn btn-danger settings-action-btn";
+  disablePinBtn.textContent = t("ui.settings.disablePin");
+
+  lockActionsEl.append(enablePinBtn, changePinBtn, disablePinBtn);
+
+  const lockNoteEl = document.createElement("p");
+  lockNoteEl.className = "settings-note";
+  lockNoteEl.textContent = t("ui.settings.forgotPinNote");
+
+  lockCardEl.append(lockTitleEl, pinStatusRowEl, lockActionsEl, lockNoteEl);
 
   /* 4. Reminders Placeholder Section (Phase 15) */
   const reminderCardEl = document.createElement("div");
@@ -440,6 +478,8 @@ export function mountSettings(container, { showToast, onLangChange }) {
 
   function renderState() {
     const lang = getLang();
+    const pinActive = isPinEnabled();
+
     langViBtn.classList.toggle("is-active", lang === "vi");
     langEnBtn.classList.toggle("is-active", lang === "en");
     langViBtn.setAttribute("aria-pressed", lang === "vi" ? "true" : "false");
@@ -447,10 +487,20 @@ export function mountSettings(container, { showToast, onLangChange }) {
 
     lastBackupValueEl.textContent = formatLastBackupDisplay(getLastBackupAt(), lang);
 
+    pinStatusValueEl.textContent = pinActive
+      ? t("ui.settings.pinStatusOn")
+      : t("ui.settings.pinStatusOff");
+    enablePinBtn.hidden = pinActive;
+    changePinBtn.hidden = !pinActive;
+    disablePinBtn.hidden = !pinActive;
+
     exportBtn.disabled = isBusy;
     importBtn.disabled = isBusy;
     importConfirmBtn.disabled = isBusy || !pendingImport;
     importCancelBtn.disabled = isBusy;
+    enablePinBtn.disabled = isBusy;
+    changePinBtn.disabled = isBusy;
+    disablePinBtn.disabled = isBusy;
     deleteAllBtn.disabled = isBusy;
 
     const confirmWord = t("ui.settings.deleteConfirmWord");
@@ -606,6 +656,63 @@ export function mountSettings(container, { showToast, onLangChange }) {
     renderState();
   }
 
+  async function handleEnablePinClick() {
+    if (isBusy) return;
+    isBusy = true;
+    renderState();
+    try {
+      await startEnablePinFlow({ showToast });
+    } catch (err) {
+      console.error("[backup] Enable PIN flow failed:", err);
+      if (!destroyed) {
+        showToast(t("ui.toast.pinError"));
+      }
+    } finally {
+      isBusy = false;
+      if (!destroyed) {
+        renderState();
+      }
+    }
+  }
+
+  async function handleChangePinClick() {
+    if (isBusy) return;
+    isBusy = true;
+    renderState();
+    try {
+      await startChangePinFlow({ showToast });
+    } catch (err) {
+      console.error("[backup] Change PIN flow failed:", err);
+      if (!destroyed) {
+        showToast(t("ui.toast.pinError"));
+      }
+    } finally {
+      isBusy = false;
+      if (!destroyed) {
+        renderState();
+      }
+    }
+  }
+
+  async function handleDisablePinClick() {
+    if (isBusy) return;
+    isBusy = true;
+    renderState();
+    try {
+      await startDisablePinFlow({ showToast });
+    } catch (err) {
+      console.error("[backup] Disable PIN flow failed:", err);
+      if (!destroyed) {
+        showToast(t("ui.toast.pinError"));
+      }
+    } finally {
+      isBusy = false;
+      if (!destroyed) {
+        renderState();
+      }
+    }
+  }
+
   function handleDeleteAllClick() {
     if (isBusy) return;
     deleteConfirmBoxEl.hidden = false;
@@ -660,6 +767,9 @@ export function mountSettings(container, { showToast, onLangChange }) {
   fileInputEl.addEventListener("change", handleFileChange);
   importConfirmBtn.addEventListener("click", handleImportConfirm);
   importCancelBtn.addEventListener("click", handleImportCancel);
+  enablePinBtn.addEventListener("click", handleEnablePinClick);
+  changePinBtn.addEventListener("click", handleChangePinClick);
+  disablePinBtn.addEventListener("click", handleDisablePinClick);
   deleteAllBtn.addEventListener("click", handleDeleteAllClick);
   deleteInputEl.addEventListener("input", handleDeleteInput);
   deleteConfirmBtn.addEventListener("click", handleDeleteConfirm);
@@ -676,6 +786,9 @@ export function mountSettings(container, { showToast, onLangChange }) {
     fileInputEl.removeEventListener("change", handleFileChange);
     importConfirmBtn.removeEventListener("click", handleImportConfirm);
     importCancelBtn.removeEventListener("click", handleImportCancel);
+    enablePinBtn.removeEventListener("click", handleEnablePinClick);
+    changePinBtn.removeEventListener("click", handleChangePinClick);
+    disablePinBtn.removeEventListener("click", handleDisablePinClick);
     deleteAllBtn.removeEventListener("click", handleDeleteAllClick);
     deleteInputEl.removeEventListener("input", handleDeleteInput);
     deleteConfirmBtn.removeEventListener("click", handleDeleteConfirm);
