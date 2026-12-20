@@ -1,5 +1,6 @@
 import {
   createEmptySession,
+  getAllSessions,
   getDraftSessions,
   getSession,
   saveSession,
@@ -14,6 +15,11 @@ import {
   t,
 } from "./i18n.js";
 import { markDone } from "./api.js";
+import {
+  dismissBackupReminder,
+  exportBackupData,
+  shouldShowBackupReminder,
+} from "./backup.js";
 
 function createMessageId() {
   return `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -123,8 +129,10 @@ export function mountChat(container, { showToast, targetDate = null }) {
   let destroyed = false;
   let session = null;
   let pendingDraft = null;
+  let backupReminder = { show: false, reason: null };
   let isPersisted = false;
   let isSaving = false;
+  let isBackingUp = false;
   let isDraftClosed = false;
   let isFreeVenting = false;
   let hasRenderedFreeDivider = false;
@@ -174,6 +182,30 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
   draftBannerActionsEl.append(draftOpenBtn, draftDismissBtn);
   draftBannerEl.append(draftBannerTextEl, draftBannerActionsEl);
+
+  /* Backup reminder banner */
+  const backupBannerEl = document.createElement("div");
+  backupBannerEl.className = "draft-banner backup-banner";
+  backupBannerEl.hidden = true;
+
+  const backupBannerTextEl = document.createElement("p");
+  backupBannerTextEl.className = "draft-banner-text";
+
+  const backupBannerActionsEl = document.createElement("div");
+  backupBannerActionsEl.className = "draft-banner-actions";
+
+  const backupNowBtn = document.createElement("button");
+  backupNowBtn.type = "button";
+  backupNowBtn.className = "btn btn-primary btn-banner";
+  backupNowBtn.textContent = t("ui.backup.reminderAction");
+
+  const backupDismissBtn = document.createElement("button");
+  backupDismissBtn.type = "button";
+  backupDismissBtn.className = "btn btn-link btn-banner-dismiss";
+  backupDismissBtn.textContent = t("ui.backup.reminderDismiss");
+
+  backupBannerActionsEl.append(backupNowBtn, backupDismissBtn);
+  backupBannerEl.append(backupBannerTextEl, backupBannerActionsEl);
 
   /* Messages area */
   const messagesWrapEl = document.createElement("div");
@@ -427,6 +459,7 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
   screenEl.append(
     draftBannerEl,
+    backupBannerEl,
     messagesWrapEl,
     footerEl,
     sheetBackdropEl,
@@ -450,6 +483,21 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
   function renderDraftBanner() {
     draftBannerEl.hidden = !pendingDraft;
+  }
+
+  function renderBackupBanner() {
+    if (!backupReminder.show) {
+      backupBannerEl.hidden = true;
+      return;
+    }
+
+    backupBannerTextEl.textContent =
+      backupReminder.reason === "never"
+        ? t("ui.backup.reminderBannerNever")
+        : t("ui.backup.reminderBanner");
+    backupNowBtn.disabled = isBackingUp;
+    backupDismissBtn.disabled = isBackingUp;
+    backupBannerEl.hidden = false;
   }
 
   function resetSlideFinish() {
@@ -1409,6 +1457,40 @@ export function mountChat(container, { showToast, targetDate = null }) {
     renderDraftBanner();
   }
 
+  async function handleBackupNowClick() {
+    if (isBackingUp) {
+      return;
+    }
+
+    isBackingUp = true;
+    renderBackupBanner();
+
+    try {
+      const result = await exportBackupData();
+      if (destroyed) return;
+      if (result.status !== "cancelled") {
+        backupReminder = { show: false, reason: null };
+        showToast(t("ui.toast.exported"));
+      }
+    } catch (err) {
+      console.error("[chat] Backup export from banner failed:", err);
+      if (!destroyed) {
+        showToast(t("ui.toast.exportFailed"));
+      }
+    } finally {
+      isBackingUp = false;
+      if (!destroyed) {
+        renderBackupBanner();
+      }
+    }
+  }
+
+  function handleDismissBackupBanner() {
+    dismissBackupReminder();
+    backupReminder = { show: false, reason: null };
+    renderBackupBanner();
+  }
+
   function handleResumeDraft() {
     if (!session || session.status === "completed") {
       return;
@@ -1455,6 +1537,8 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
   draftOpenBtn.addEventListener("click", handleOpenPendingDraft);
   draftDismissBtn.addEventListener("click", handleDismissDraftBanner);
+  backupNowBtn.addEventListener("click", handleBackupNowClick);
+  backupDismissBtn.addEventListener("click", handleDismissBackupBanner);
   textareaEl.addEventListener("input", handleInput);
   textareaEl.addEventListener("focus", handleFocus);
   sendBtn.addEventListener("click", handlePrimaryButtonClick);
@@ -1498,14 +1582,16 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
     let loaded = null;
     let drafts = [];
+    let allSessions = [];
 
     try {
       if (targetDate) {
         loaded = await getSession(sessionId);
       } else {
-        [loaded, drafts] = await Promise.all([
+        [loaded, drafts, allSessions] = await Promise.all([
           getSession(sessionId),
           getDraftSessions(),
+          getAllSessions(),
         ]);
       }
     } catch (err) {
@@ -1519,6 +1605,11 @@ export function mountChat(container, { showToast, targetDate = null }) {
 
     pendingDraft = targetDate ? null : findLatestPastDraft(drafts, todayDate);
     renderDraftBanner();
+
+    backupReminder = targetDate
+      ? { show: false, reason: null }
+      : shouldShowBackupReminder(allSessions, todayDate);
+    renderBackupBanner();
 
     if (loaded) {
       session = loaded;
@@ -1586,6 +1677,8 @@ export function mountChat(container, { showToast, targetDate = null }) {
     }
     draftOpenBtn.removeEventListener("click", handleOpenPendingDraft);
     draftDismissBtn.removeEventListener("click", handleDismissDraftBanner);
+    backupNowBtn.removeEventListener("click", handleBackupNowClick);
+    backupDismissBtn.removeEventListener("click", handleDismissBackupBanner);
     textareaEl.removeEventListener("input", handleInput);
     textareaEl.removeEventListener("focus", handleFocus);
     sendBtn.removeEventListener("click", handlePrimaryButtonClick);

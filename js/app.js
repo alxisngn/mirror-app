@@ -3,11 +3,13 @@ import { selfTestDates } from "./dateutil.js";
 import { loadContent, getLang, setLang, t } from "./i18n.js";
 import { mountChat } from "./chat.js";
 import { mountHistory } from "./history.js";
+import { mountSettings } from "./backup.js";
 
 const viewEl = document.getElementById("view");
 const toastEl = document.getElementById("toast");
 const appTitleEl = document.getElementById("app-title");
 const historyBtn = document.getElementById("history-btn");
+const settingsBtn = document.getElementById("settings-btn");
 const langToggleBtn = document.getElementById("lang-toggle");
 
 let toastTimer = null;
@@ -108,6 +110,9 @@ function getCurrentRoute() {
   if (hash === "#/history") {
     return { name: "history", date: null };
   }
+  if (hash === "#/settings") {
+    return { name: "settings", date: null };
+  }
 
   const dayMatch = /^#\/day\/(\d{4}-\d{2}-\d{2})$/.exec(hash);
   if (dayMatch && isValidDateString(dayMatch[1])) {
@@ -120,6 +125,7 @@ function getCurrentRoute() {
 function renderChrome(route) {
   const lang = getLang();
   const isHistory = route.name === "history";
+  const isSettings = route.name === "settings";
 
   document.documentElement.lang = lang;
 
@@ -137,6 +143,17 @@ function renderChrome(route) {
   historyBtn.setAttribute("title", historyLabel);
   historyBtn.classList.toggle("is-active", isHistory);
   historyBtn.setAttribute("aria-current", isHistory ? "page" : "false");
+
+  const settingsLabel = isSettings ? t("ui.nav.backToChat") : t("ui.nav.settings");
+  settingsBtn.setAttribute("aria-label", settingsLabel);
+  settingsBtn.setAttribute("title", settingsLabel);
+  settingsBtn.classList.toggle("is-active", isSettings);
+  settingsBtn.setAttribute("aria-current", isSettings ? "page" : "false");
+}
+
+function handleLanguageChanged() {
+  renderRoute();
+  showToast(t("ui.toast.langSwitched"));
 }
 
 function renderRoute() {
@@ -146,13 +163,18 @@ function renderRoute() {
   }
 
   const route = getCurrentRoute();
-  const isHistory = route.name === "history";
+  const isChatView = route.name === "today" || route.name === "day";
 
   renderChrome(route);
-  viewEl.classList.toggle("view-chat", !isHistory);
+  viewEl.classList.toggle("view-chat", isChatView);
 
-  if (isHistory) {
+  if (route.name === "history") {
     cleanupCurrentView = mountHistory(viewEl, { showToast });
+  } else if (route.name === "settings") {
+    cleanupCurrentView = mountSettings(viewEl, {
+      showToast,
+      onLangChange: handleLanguageChanged,
+    });
   } else {
     cleanupCurrentView = mountChat(viewEl, {
       showToast,
@@ -180,11 +202,15 @@ async function init() {
       getCurrentRoute().name === "history" ? "#/" : "#/history";
   });
 
+  settingsBtn.addEventListener("click", () => {
+    window.location.hash =
+      getCurrentRoute().name === "settings" ? "#/" : "#/settings";
+  });
+
   langToggleBtn.addEventListener("click", () => {
     const nextLang = getLang() === "vi" ? "en" : "vi";
     setLang(nextLang);
-    renderRoute();
-    showToast(t("ui.toast.langSwitched"));
+    handleLanguageChanged();
   });
 
   window.addEventListener("hashchange", renderRoute);
