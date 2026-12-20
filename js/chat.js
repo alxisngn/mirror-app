@@ -70,6 +70,19 @@ function createBubbleElement(message) {
   return bubble;
 }
 
+function createFreeDividerElement() {
+  const divider = document.createElement("div");
+  divider.className = "free-divider";
+  divider.setAttribute("role", "separator");
+
+  const label = document.createElement("span");
+  label.className = "free-divider-label";
+  label.textContent = t("ui.chat.freeDivider");
+
+  divider.appendChild(label);
+  return divider;
+}
+
 function autoResizeTextarea(textarea) {
   textarea.style.height = "auto";
   const computed = window.getComputedStyle(textarea);
@@ -106,13 +119,15 @@ function findLatestPastDraft(drafts, todayDate) {
   return pastDrafts[0];
 }
 
-export function mountChat(container, { showToast }) {
+export function mountChat(container, { showToast, targetDate = null }) {
   let destroyed = false;
   let session = null;
   let pendingDraft = null;
   let isPersisted = false;
   let isSaving = false;
   let isDraftClosed = false;
+  let isFreeVenting = false;
+  let hasRenderedFreeDivider = false;
   let isEmotionSheetOpen = false;
   let activeEmotionId = null;
   let lastHintIndex = -1;
@@ -623,12 +638,13 @@ export function mountChat(container, { showToast }) {
 
   function updateControls() {
     const isCompleted = session?.status === "completed";
-    const isClosed = isCompleted || isDraftClosed;
+    const isFreeMode = isCompleted && isFreeVenting;
+    const isClosed = (isCompleted && !isFreeVenting) || isDraftClosed;
     const layer = session?.currentLayer || "fact";
 
-    const inFactLayer = !isClosed && layer === "fact";
-    const inEmotionLayer = !isClosed && layer === "emotion";
-    const inQuestionLayer = !isClosed && layer === "question";
+    const inFactLayer = !isCompleted && !isDraftClosed && layer === "fact";
+    const inEmotionLayer = !isCompleted && !isDraftClosed && layer === "emotion";
+    const inQuestionLayer = !isCompleted && !isDraftClosed && layer === "question";
 
     if (!inEmotionLayer && isEmotionSheetOpen) {
       closeEmotionSheet();
@@ -652,13 +668,14 @@ export function mountChat(container, { showToast }) {
       resumeDraftBtn.hidden = isCompleted;
     }
 
-    /* Morphing Send -> Continue button */
+    /* Morphing Send -> Continue button (never morphs in free venting mode) */
     const hasText = textareaEl.value.trim().length > 0;
     const canAdvanceFact = inFactLayer && hasUserMessageInLayer(session, "fact");
     const canAdvanceEmotion =
       inEmotionLayer &&
       (hasSelectedEmotion(session) || hasUserMessageInLayer(session, "emotion"));
-    const shouldMorphToNext = !hasText && (canAdvanceFact || canAdvanceEmotion);
+    const shouldMorphToNext =
+      !isFreeMode && !hasText && (canAdvanceFact || canAdvanceEmotion);
 
     if (shouldMorphToNext) {
       sendBtn.dataset.mode = "next";
@@ -679,6 +696,7 @@ export function mountChat(container, { showToast }) {
     saveDraftBtn.disabled = isSaving || !session;
     skipLayer3Btn.disabled = isSaving || !session;
     draftOpenBtn.disabled = isSaving;
+    writeMoreBtn.disabled = isSaving || !session;
 
     if (isEmotionSheetOpen) {
       sheetContinueBtn.disabled = isSaving || !canAdvanceEmotion;
@@ -688,12 +706,18 @@ export function mountChat(container, { showToast }) {
 
   function renderAllMessages() {
     chatListEl.replaceChildren();
+    hasRenderedFreeDivider = false;
+
     if (!session || !Array.isArray(session.messages)) {
       return;
     }
 
     const fragment = document.createDocumentFragment();
     for (const msg of session.messages) {
+      if (msg.layer === "free" && !hasRenderedFreeDivider) {
+        fragment.appendChild(createFreeDividerElement());
+        hasRenderedFreeDivider = true;
+      }
       fragment.appendChild(createBubbleElement(msg));
     }
     chatListEl.appendChild(fragment);
@@ -821,7 +845,7 @@ export function mountChat(container, { showToast }) {
     if (!sheetDragging) return;
     const dy = Math.max(0, event.clientY - sheetStartY);
     sheetOffsetY = dy;
-    emotionSheetEl.style.transform = `translateY(${dy}px)`;
+    emotionSheetEl.style.transform = `translate(-50%, ${dy}px)`;
   }
 
   function handleSheetPointerEnd(event) {
@@ -896,7 +920,8 @@ export function mountChat(container, { showToast }) {
   }
 
   async function handleSend() {
-    if (!session || isSaving || session.status === "completed" || isDraftClosed) {
+    const isCompleted = session?.status === "completed";
+    if (!session || isSaving || isDraftClosed || (isCompleted && !isFreeVenting)) {
       return;
     }
 
@@ -909,17 +934,20 @@ export function mountChat(container, { showToast }) {
     isSaving = true;
     updateControls();
 
+    const isFreeMessage = isCompleted && isFreeVenting;
     const userMessage = {
       id: createMessageId(),
       sender: "user",
-      layer: session.currentLayer || "fact",
+      layer: isFreeMessage ? "free" : session.currentLayer || "fact",
       text,
       timestamp: Date.now(),
     };
 
     session.messages.push(userMessage);
-    session.status = session.status || "draft";
-    session.currentLayer = session.currentLayer || "fact";
+    if (!isFreeMessage) {
+      session.status = session.status || "draft";
+      session.currentLayer = session.currentLayer || "fact";
+    }
     session.lang = getLang();
 
     try {
@@ -932,6 +960,12 @@ export function mountChat(container, { showToast }) {
 
       textareaEl.value = "";
       autoResizeTextarea(textareaEl);
+
+      if (isFreeMessage && !hasRenderedFreeDivider) {
+        chatListEl.appendChild(createFreeDividerElement());
+        hasRenderedFreeDivider = true;
+      }
+
       chatListEl.appendChild(createBubbleElement(userMessage));
       scrollToBottom();
     } catch (err) {
@@ -1003,7 +1037,7 @@ export function mountChat(container, { showToast }) {
   }
 
   async function handleContinue() {
-    if (!session || isSaving) {
+    if (!session || isSaving || session.status === "completed") {
       return;
     }
 
@@ -1240,6 +1274,7 @@ export function mountChat(container, { showToast }) {
         chatListEl.appendChild(createBubbleElement(goodnightMessage));
       }
       isDraftClosed = false;
+      isFreeVenting = false;
       textareaEl.blur();
       scrollToBottom();
       showToast(t("ui.toast.sessionCompleted"));
@@ -1346,6 +1381,7 @@ export function mountChat(container, { showToast }) {
       pendingDraft = null;
       isPersisted = true;
       isDraftClosed = false;
+      isFreeVenting = false;
 
       dateBadgeEl.textContent = formatDateForDisplay(session.date, getLang());
       lastHintIndex = findLastMatchIndex(session, getLangData()?.layer1_hints || [], "fact");
@@ -1384,7 +1420,13 @@ export function mountChat(container, { showToast }) {
   }
 
   function handleWriteMore() {
-    showToast(t("ui.chat.writeMoreComingSoon"));
+    if (!session || session.status !== "completed" || isSaving) {
+      return;
+    }
+    isFreeVenting = true;
+    updateControls();
+    textareaEl.focus();
+    scrollToBottom();
   }
 
   function handleSkipClick() {
@@ -1450,17 +1492,22 @@ export function mountChat(container, { showToast }) {
 
   (async function loadInitialState() {
     const todayDate = getJournalDate();
-    const sessionId = `${todayDate}-1`;
-    dateBadgeEl.textContent = formatDateForDisplay(todayDate, getLang());
+    const activeDate = targetDate || todayDate;
+    const sessionId = `${activeDate}-1`;
+    dateBadgeEl.textContent = formatDateForDisplay(activeDate, getLang());
 
     let loaded = null;
     let drafts = [];
 
     try {
-      [loaded, drafts] = await Promise.all([
-        getSession(sessionId),
-        getDraftSessions(),
-      ]);
+      if (targetDate) {
+        loaded = await getSession(sessionId);
+      } else {
+        [loaded, drafts] = await Promise.all([
+          getSession(sessionId),
+          getDraftSessions(),
+        ]);
+      }
     } catch (err) {
       console.error("[chat] Failed to load session data:", err);
       showToast(t("ui.toast.dbOpenFailed"));
@@ -1470,7 +1517,7 @@ export function mountChat(container, { showToast }) {
       return;
     }
 
-    pendingDraft = findLatestPastDraft(drafts, todayDate);
+    pendingDraft = targetDate ? null : findLatestPastDraft(drafts, todayDate);
     renderDraftBanner();
 
     if (loaded) {
@@ -1486,13 +1533,16 @@ export function mountChat(container, { showToast }) {
         session.emotions = [];
       }
     } else {
-      session = createEmptySession(todayDate, getLang());
+      session = createEmptySession(activeDate, getLang());
       isPersisted = false;
     }
 
+    isFreeVenting = false;
+    isDraftClosed = false;
+
     if (session.messages.length === 0) {
       const openers = getLangData()?.layer1_openers || [];
-      const openerText = pickDaily(openers, todayDate);
+      const openerText = pickDaily(openers, activeDate);
       if (openerText) {
         session.messages.push({
           id: createMessageId(),

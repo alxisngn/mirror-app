@@ -86,12 +86,34 @@ async function initDataLayer() {
   selfTestDates();
 }
 
+function isValidDateString(dateStr) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
+
 function getCurrentRoute() {
-  const hash = window.location.hash;
+  const hash = window.location.hash || "#/";
   if (hash === "#/history") {
-    return "#/history";
+    return { name: "history", date: null };
   }
-  return "#/";
+
+  const dayMatch = /^#\/day\/(\d{4}-\d{2}-\d{2})$/.exec(hash);
+  if (dayMatch && isValidDateString(dayMatch[1])) {
+    return { name: "day", date: dayMatch[1] };
+  }
+
+  return { name: "today", date: null };
 }
 
 function renderPlaceholder(titleText, bodyText) {
@@ -112,9 +134,9 @@ function renderPlaceholder(titleText, bodyText) {
   viewEl.appendChild(card);
 }
 
-function renderChrome() {
+function renderChrome(route) {
   const lang = getLang();
-  const isHistory = getCurrentRoute() === "#/history";
+  const isHistory = route.name === "history";
 
   document.documentElement.lang = lang;
 
@@ -141,9 +163,9 @@ function renderRoute() {
   }
 
   const route = getCurrentRoute();
-  const isHistory = route === "#/history";
+  const isHistory = route.name === "history";
 
-  renderChrome();
+  renderChrome(route);
   viewEl.classList.toggle("view-chat", !isHistory);
 
   if (isHistory) {
@@ -152,7 +174,10 @@ function renderRoute() {
       t("ui.history.placeholderBody")
     );
   } else {
-    cleanupCurrentView = mountChat(viewEl, { showToast });
+    cleanupCurrentView = mountChat(viewEl, {
+      showToast,
+      targetDate: route.date,
+    });
   }
 }
 
@@ -171,7 +196,8 @@ async function init() {
   }
 
   historyBtn.addEventListener("click", () => {
-    window.location.hash = getCurrentRoute() === "#/history" ? "#/" : "#/history";
+    window.location.hash =
+      getCurrentRoute().name === "history" ? "#/" : "#/history";
   });
 
   langToggleBtn.addEventListener("click", () => {

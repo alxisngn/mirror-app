@@ -433,6 +433,32 @@ textarea {
   transform-origin: bottom right;
 }
 
+/* Free Venting Divider */
+.free-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: var(--space-xs) 0;
+  color: var(--text-secondary);
+  animation: fadeIn var(--duration-base) var(--ease-smooth) both;
+}
+
+.free-divider::before,
+.free-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-subtle);
+}
+
+.free-divider-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 /* Chat Footer & Composer */
 .chat-footer {
   flex-shrink: 0;
